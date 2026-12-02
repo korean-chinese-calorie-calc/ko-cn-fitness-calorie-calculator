@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>피트니스 칼로리 계산기 / 健身热量计算器</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">🔥</div>
+        <div>
+          <h1>피트니스 칼로리 계산기 / 健身热量计算器</h1>
+          <p class="subtitle">기초대사량(BMR) · 일일 소비량(TDEE) · 음식 섭취 · 칼로리 적자 관리 / 基础代谢 · 每日消耗 · 饮食摄入 · 热量缺口管理</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="resetAllBtn" class="btn btn-ghost">전체 초기화 / 全部重置</button>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- Left Column: Profile & Goal Settings -->
+      <section class="card profile-card" aria-labelledby="profile-heading">
+        <div class="card-header">
+          <h2 id="profile-heading">신체 정보 및 활동량 / 身体数据与活动量</h2>
+          <span class="tag">Mifflin-St Jeor 공식 / 公式</span>
+        </div>
+
+        <form id="calculatorForm" class="form-grid" novalidate>
+          <div class="form-group full-width">
+            <label>성별 / 性别</label>
+            <div class="segmented-control" role="radiogroup" aria-label="성별 / 性别">
+              <label class="segment">
+                <input type="radio" name="gender" value="male" checked />
+                <span>남성 / 男性</span>
+              </label>
+              <label class="segment">
+                <input type="radio" name="gender" value="female" />
+                <span>여성 / 女性</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="age">나이 (세) / 年龄 (岁)</label>
+            <input type="number" id="age" name="age" min="10" max="100" step="1" value="28" required />
+          </div>
+
+          <div class="form-group">
+            <label for="height">키 (cm) / 身高 (cm)</label>
+            <input type="number" id="height" name="height" min="100" max="250" step="0.5" value="175" required />
+          </div>
+
+          <div class="form-group">
+            <label for="weight">체중 (kg) / 体重 (kg)</label>
+            <input type="number" id="weight" name="weight" min="25" max="300" step="0.1" value="72" required />
+          </div>
+
+          <div class="form-group">
+            <label for="goalPreset">목표 설정 / 目标设定</label>
+            <select id="goalPreset" name="goalPreset">
+              <option value="-300">완만한 감량 (-300 kcal) / 温和减脂 (-300 kcal)</option>
+              <option value="-500" selected>표준 감량 (-500 kcal) / 标准减脂 (-500 kcal)</option>
+              <option value="-750">집중 감량 (-750 kcal) / 强效减脂 (-750 kcal)</option>
+              <option value="0">체중 유지 (0 kcal) / 维持体重 (0 kcal)</option>
+              <option value="300">린 매스업 (+300 kcal) / 干净增肌 (+300 kcal)</option>
+              <option value="custom">직접 입력 / 自定义目标</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="activityLevel">활동 수준 / 日常活动水平</label>
+            <select id="activityLevel" name="activityLevel">
+              <option value="1.2">좌식 생활 (운동 거의 안 함 ×1.2) / 久坐不动 (几乎不运动 ×1.2)</option>
+              <option value="1.375">가벼운 활동 (주 1~3회 운동 ×1.375) / 轻度活动 (每周运动1~3次 ×1.375)</option>
+              <option value="1.55" selected>보통 활동 (주 3~5회 운동 ×1.55) / 中度活动 (每周运动3~5次 ×1.55)</option>
+              <option value="1.725">활발한 활동 (주 6~7회 운동 ×1.725) / 高度活动 (每周运动6~7次 ×1.725)</option>
+              <option value="1.9">매우 활발 (고강도 훈련/육체노동 ×1.9) / 极高活动 (高强度训练/体力劳动 ×1.9)</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width" id="customGoalGroup" hidden>
+            <label for="customDeficit">목표 적자(+)/흑자(-) 칼로리 (kcal) / 自定义热量缺口(+)/盈余(-) (kcal)</label>
+            <input type="number" id="customDeficit" name="customDeficit" min="-1500" max="1500" step="50" value="500" />
+            <small class="hint">양수(+)는 칼로리 적자(감량), 음수(-)는 칼로리 흑자(증량)입니다 / 正数(+)代表热量缺口(减脂)，负数(-)代表热量盈余(增肌)</small>
+          </div>
+
+          <div class="form-group full-width form-actions">
+            <button type="submit" id="calculateBtn" class="btn btn-primary btn-calculate">계산하기 / 计算</button>
+          </div>
+        </form>
+
+        <p id="validationMessage" class="alert alert-error" hidden></p>
+        <p id="safetyWarning" class="alert alert-warning" hidden></p>
+      </section>
+
+      <!-- Right Column Top: Summary Metrics -->
+      <section class="metrics-section" aria-label="에너지 계산 결과 / 能量计算结果">
+        <div class="metrics-grid">
+          <article class="metric-card metric-bmr">
+            <div class="metric-label">기초대사량 (BMR) / 基础代谢率</div>
+            <div class="metric-value"><span id="bmrValue">0</span> <small>kcal/일 · 天</small></div>
+            <div class="metric-desc">생명 유지를 위한 최소 에너지 / 维持生命所需最低能量</div>
+          </article>
+
+          <article class="metric-card metric-tdee">
+            <div class="metric-label">일일 총 에너지 소비량 (TDEE) / 每日总消耗</div>
+            <div class="metric-value"><span id="tdeeValue">0</span> <small>kcal/일 · 天</small></div>
+            <div class="metric-desc">활동량 반영 하루 총 소비 열량 / 含日常活动的总消耗热量</div>
+          </article>
+
+          <article class="metric-card metric-intake">
+            <div class="metric-label">오늘 음식 섭취량 / 今日饮食摄入</div>
+            <div class="metric-value"><span id="intakeValue">0</span> <small>kcal</small></div>
+            <div class="metric-desc">기록된 식단 합계 / 已记录食物总热量</div>
+          </article>
+
+          <article class="metric-card metric-deficit" id="deficitCard">
+            <div class="metric-label" id="deficitTitle">실제 칼로리 적자 / 实际热量缺口</div>
+            <div class="metric-value"><span id="deficitValue">0</span> <small>kcal</small></div>
+            <div class="metric-desc" id="deficitStatus">TDEE - 음식 섭취량 / TDEE - 饮食摄入</div>
+          </article>
+        </div>
+
+        <!-- Goal Progress & Projection Card -->
+        <article class="card goal-card">
+          <div class="goal-header">
+            <div>
+              <h2>목표 섭취량 및 적자 진행률 / 目标摄入与缺口进度</h2>
+              <p class="goal-subtitle">
+                권장 목표 섭취: <strong id="targetIntakeValue">0</strong> kcal / 建议目标摄入: <strong id="targetIntakeValueZh">0</strong> kcal
+              </p>
+            </div>
+            <div class="remaining-pill" id="remainingPill">
+              남은 칼로리 / 剩余热量: <strong id="remainingValue">0</strong> kcal
+            </div>
+          </div>
+
+          <div class="progress-wrapper">
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="intakeProgressBar">
+              <div class="progress-fill" id="intakeProgressFill"></div>
+            </div>
+            <div class="progress-legend">
+              <span>섭취율 / 摄入比例: <strong id="intakePercent">0%</strong></span>
+              <span>주간 예상 체중 변화 / 预计每周体重变化: <strong id="weeklyChangeValue">0.00 kg</strong></span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom Full Width: Food Intake Tracker -->
+      <section class="card food-card full-span" aria-labelledby="food-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="food-heading">음식 섭취 기록 / 饮食摄入记录</h2>
+            <p class="subtitle">식단을 추가해 오늘의 섭취 칼로리와 실제 적자를 계산하세요 / 添加今日餐食，实时计算摄入热量与实际热量缺口</p>
+          </div>
+          <button type="button" id="clearFoodsBtn" class="btn btn-danger-outline">기록 전체 삭제 / 清空饮食记录</button>
+        </div>
+
+        <!-- Quick Add Presets -->
+        <div class="quick-add-section">
+          <div class="quick-add-title">빠른 음식 추가 / 快捷添加常见食物:</div>
+          <div class="quick-add-list" id="quickAddList"></div>
+        </div>
+
+        <!-- Custom Food Entry Form -->
+        <form id="foodForm" class="food-form" novalidate>
+          <div class="form-group">
+            <label for="foodMeal">식사 구분 / 餐别</label>
+            <select id="foodMeal" name="foodMeal">
+              <option value="breakfast">아침 / 早餐</option>
+              <option value="lunch">점심 / 午餐</option>
+              <option value="dinner">저녁 / 晚餐</option>
+              <option value="snack">간식 / 加餐</option>
+            </select>
+          </div>
+
+          <div class="form-group food-name-group">
+            <label for="foodName">음식 이름 / 食物名称</label>
+            <input type="text" id="foodName" name="foodName" placeholder="예: 닭가슴살 샐러드 / 例: 鸡胸肉沙拉" maxlength="60" required />
+          </div>
+
+          <div class="form-group">
+            <label for="foodCalories">칼로리 (kcal) / 热量 (kcal)</label>
+            <input type="number" id="foodCalories" name="foodCalories" min="1" max="5000" step="1" placeholder="350" required />
+          </div>
+
+          <div class="form-group food-submit-group">
+            <label class="sr-only">추가 / 添加</label>
+            <button type="submit" class="btn btn-primary">+ 음식 추가 / 添加食物</button>
+          </div>
+        </form>
+        <p id="foodError" class="alert alert-error" hidden></p>
+
+        <!-- Meal Breakdown Summary -->
+        <div class="meal-summary-bar" id="mealSummaryBar">
+          <div class="meal-chip">아침 / 早餐: <strong id="sumBreakfast">0</strong> kcal</div>
+          <div class="meal-chip">점심 / 午餐: <strong id="sumLunch">0</strong> kcal</div>
+          <div class="meal-chip">저녁 / 晚餐: <strong id="sumDinner">0</strong> kcal</div>
+          <div class="meal-chip">간식 / 加餐: <strong id="sumSnack">0</strong> kcal</div>
+        </div>
+
+        <!-- Food Log Table / List -->
+        <div class="food-list-container">
+          <table class="food-table" id="foodTable">
+            <thead>
+              <tr>
+                <th>구분 / 餐别</th>
+                <th>음식 / 食物</th>
+                <th>칼로리 / 热量</th>
+                <th>관리 / 操作</th>
+              </tr>
+            </thead>
+            <tbody id="foodListBody"></tbody>
+          </table>
+          <div id="emptyFoodState" class="empty-state">
+            아직 기록된 음식이 없습니다. 위에서 음식을 추가해 보세요! / 暂无饮食记录，请在上方添加食物！
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>참고: Mifflin-St Jeor 공식을 기반으로 계산하며, 1kg 체지방은 약 7,700 kcal로 추정합니다. / 说明：基于 Mifflin-St Jeor 公式计算，约 7,700 kcal 热量差相当于 1 kg 体重变化。</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
